@@ -55,7 +55,8 @@ export const UserManagement: React.FC<UserManagementProps> = ({
   };
 
   const filteredUsers = users.filter((user) => {
-    const q = searchTerm.toLowerCase();
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return true;
     return (
       user.id.toLowerCase().includes(q) ||
       user.name.toLowerCase().includes(q) ||
@@ -68,13 +69,13 @@ export const UserManagement: React.FC<UserManagementProps> = ({
   const getRoleBadgeStyle = (role: Role) => {
     switch (role) {
       case 'admin':
-        return 'bg-[#83121c]/15 text-[#83121c] border-[#83121c]/30';
+        return 'bg-[#83121c]/12 text-[#83121c] border-[#83121c]/25';
       case 'manager':
-        return 'bg-[#bf944b]/20 text-[#bf944b] border-[#bf944b]/30';
+        return 'bg-[#bf944b]/18 text-[#8f6824] border-[#bf944b]/35';
       case 'account_manager':
-        return 'bg-[#1080a7]/15 text-[#1080a7] border-[#1080a7]/30';
+        return 'bg-[#1080a7]/12 text-[#0d6a8a] border-[#1080a7]/25';
       default:
-        return 'bg-[#a1a568]/20 text-[#193116] border-[#a1a568]/30';
+        return 'bg-[#193116]/8 text-[#193116] border-[#193116]/20';
     }
   };
 
@@ -92,7 +93,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
     const res = await onSaveUser(user);
     if (res.ok) {
       setSyncReport({
-        title: `${user.name} (${user.id}) saved & synced`,
+        title: `${user.name} saved & synced`,
         results: res.results,
       });
     } else {
@@ -111,7 +112,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
       const res = await onToggleStatus(user.id);
       if (res.ok) {
         setSyncReport({
-          title: `Updated status for ${user.name}`,
+          title: `${user.name} status updated`,
           results: res.results,
         });
       } else {
@@ -132,7 +133,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
       const res = await onResyncUser(user.id);
       if (res.ok) {
         setSyncReport({
-          title: `Re-synced ${user.name} across websites`,
+          title: `Re-synced ${user.name}`,
           results: res.results,
         });
       } else {
@@ -155,38 +156,63 @@ export const UserManagement: React.FC<UserManagementProps> = ({
     );
   };
 
+  const countLabel = searchTerm.trim()
+    ? `${filteredUsers.length} of ${users.length}`
+    : `${users.length} ${users.length === 1 ? 'member' : 'members'}`;
+
   return (
     <div className="users-container">
-      {/* Header */}
+      {/* Header & Toolbar */}
       <div className="users-header">
-        <div>
-          <h2 className="users-title">Team & Website Access</h2>
-          <p className="text-xs font-bold text-[#193116]/60 mt-1">
-            {users.length} total members in MainApp — synced safely to individual websites
-          </p>
+        <div className="users-title-group">
+          <h2 className="users-title">Team &amp; Access</h2>
+          <span className="users-count-pill">{countLabel}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAdd}
-          className="users-add-btn cursor-pointer"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Add Member</span>
-        </button>
+        <div className="users-toolbar">
+          <div className="users-search-box">
+            <Search className="users-search-icon" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search name, email, role, dept…"
+              className="users-search-input"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="users-search-clear"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleOpenAdd}
+            className="users-add-btn"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Add Member</span>
+          </button>
+        </div>
       </div>
 
-      {/* Backend Sync Result Banner */}
+      {/* Sync Result Banner */}
       {syncReport && (
         <div
-          className={`rounded-2xl p-4 border text-xs ${
+          className={`flex-shrink-0 rounded-xl px-4 py-3 border text-xs ${
             syncReport.error
               ? 'bg-[#83121c]/8 border-[#83121c]/25 text-[#83121c]'
-              : 'bg-white/90 border-[#193116]/20 text-[#193116]'
+              : 'bg-white/95 border-[#193116]/15 text-[#193116] shadow-sm'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-2 font-extrabold">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold">
               {syncReport.error ? (
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               ) : (
@@ -204,7 +230,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
             </button>
           </div>
 
-          {syncReport.error && <p className="font-semibold">{syncReport.error}</p>}
+          {syncReport.error && <p className="font-semibold mt-1">{syncReport.error}</p>}
 
           {syncReport.results && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-2">
@@ -214,13 +240,13 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                 return (
                   <div
                     key={key}
-                    className={`px-3 py-2 rounded-xl border ${
+                    className={`px-2.5 py-1.5 rounded-lg border ${
                       item.ok
                         ? 'bg-[#0f766e]/5 border-[#0f766e]/20'
                         : 'bg-[#83121c]/8 border-[#83121c]/25 text-[#83121c]'
                     }`}
                   >
-                    <p className="font-extrabold text-[11px]">
+                    <p className="font-bold text-[11px]">
                       {item.ok ? '✓' : '✕'} {label}
                     </p>
                     <p className="text-[10px] opacity-80 mt-0.5 leading-snug">{item.message}</p>
@@ -232,42 +258,30 @@ export const UserManagement: React.FC<UserManagementProps> = ({
         </div>
       )}
 
-      {/* Search Input */}
-      <div className="users-search-box">
-        <Search className="w-4 h-4 text-[#bcbeab] absolute left-4 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search member by ID, name, email, role, or department..."
-          className="users-search-input"
-        />
-      </div>
-
-      {/* Table Container */}
+      {/* Scrollable Table Card */}
       <div className="users-table-card">
-        <div className="overflow-x-auto">
+        <div className="users-table-scroll">
           <table className="users-table">
             <thead className="users-thead">
               <tr>
                 <th className="users-th">Member</th>
-                <th className="users-th">Role & Dept</th>
-                <th className="users-th">Website Access</th>
+                <th className="users-th">Role</th>
+                <th className="users-th">Access</th>
                 <th className="users-th">Password</th>
                 <th className="users-th">Status</th>
                 <th className="users-th text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#bcbeab]/20 text-xs font-semibold text-[#193116]">
+            <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#193116]/60">
+                  <td colSpan={6} className="py-14 text-center text-sm font-semibold text-[#4d5a44]">
                     Loading team members…
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#bcbeab]">
+                  <td colSpan={6} className="py-14 text-center text-sm font-semibold text-[#5f6b55]">
                     No members found.
                   </td>
                 </tr>
@@ -275,23 +289,24 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                 filteredUsers.map((user) => {
                   const userApps = getUserApps(user);
                   const isBusy = busyUserId === user.id;
+                  const isActive = user.status === 'Active';
 
                   return (
                     <tr key={user.id} className="users-tr">
-                      {/* Member Name & ID */}
+                      {/* Member Name, ID & Email */}
                       <td className="users-td">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-[#b4ad8f]/30 text-[#193116] flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                          <div className="w-9 h-9 rounded-lg bg-[#193116]/10 text-[#193116] flex items-center justify-center flex-shrink-0 font-bold text-xs">
                             {user.avatar_initials || user.name.slice(0, 2).toUpperCase()}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <p className="font-extrabold text-[#193116]">{user.name}</p>
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#bcbeab]/25 text-[#193116]/70">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-bold text-sm text-[#14260f] truncate">{user.name}</p>
+                              <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#193116]/8 text-[#4d5a44]">
                                 {user.id}
                               </span>
                             </div>
-                            <p className="text-[11px] font-medium text-[#193116]/55 font-mono">
+                            <p className="text-xs font-medium text-[#5f6b55] font-mono truncate">
                               {user.email}
                             </p>
                           </div>
@@ -302,13 +317,13 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                       <td className="users-td">
                         <div className="flex flex-col items-start gap-1">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getRoleBadgeStyle(
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getRoleBadgeStyle(
                               user.role
                             )}`}
                           >
                             {user.role_label || user.role}
                           </span>
-                          <span className="inline-block px-2 py-0.5 rounded-lg bg-[#bcbeab]/25 text-[#193116]/85 text-[10px] font-semibold">
+                          <span className="text-xs font-semibold text-[#4d5a44]">
                             {user.department}
                           </span>
                         </div>
@@ -316,18 +331,18 @@ export const UserManagement: React.FC<UserManagementProps> = ({
 
                       {/* Website Access */}
                       <td className="users-td">
-                        <div className="flex flex-wrap gap-1.5 max-w-[260px]">
+                        <div className="flex flex-wrap gap-1.5 max-w-[280px]">
                           {userApps.length === 0 ? (
-                            <span className="text-[10px] text-[#193116]/45 italic">No website access</span>
+                            <span className="text-xs text-[#5f6b55]/70">None</span>
                           ) : (
                             WEBSITE_CATALOG.filter((w) => userApps.includes(w.id)).map((site) => (
                               <span
                                 key={site.id}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold"
                                 style={{
-                                  backgroundColor: `${site.color}16`,
+                                  backgroundColor: `${site.color}14`,
                                   color: site.color,
-                                  border: `1px solid ${site.color}38`,
+                                  border: `1px solid ${site.color}36`,
                                 }}
                               >
                                 {site.name}
@@ -338,9 +353,9 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                       </td>
 
                       {/* Password */}
-                      <td className="users-td font-mono text-xs">
-                        <div className="flex items-center gap-2">
-                          <span>
+                      <td className="users-td font-mono text-sm">
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className="text-[#2c3a24]">
                             {revealedPasswords[user.id]
                               ? user.password || '••••••'
                               : '••••••'}
@@ -348,13 +363,13 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                           <button
                             type="button"
                             onClick={() => togglePasswordReveal(user.id)}
-                            className="text-[#bcbeab] hover:text-[#193116] p-1 cursor-pointer"
+                            className="p-1 rounded-md text-[#4d5a44]/70 hover:text-[#193116] hover:bg-[#193116]/8 transition-colors cursor-pointer"
                             title={revealedPasswords[user.id] ? 'Hide password' : 'Show password'}
                           >
                             {revealedPasswords[user.id] ? (
-                              <EyeOff className="w-3.5 h-3.5" />
+                              <EyeOff className="w-4 h-4" />
                             ) : (
-                              <Eye className="w-3.5 h-3.5" />
+                              <Eye className="w-4 h-4" />
                             )}
                           </button>
                         </div>
@@ -366,16 +381,12 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleStatusClick(user)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold transition-all cursor-pointer disabled:opacity-50 ${
-                            user.status === 'Active'
-                              ? 'bg-[#193116]/10 text-[#193116] hover:bg-[#193116]/20'
-                              : 'bg-[#bcbeab]/30 text-[#193116]/50 hover:bg-[#bcbeab]/50'
-                          }`}
-                          title="Click to toggle Active / Inactive (preserves child website history)"
+                          className={`users-status-btn ${isActive ? 'is-active' : 'is-inactive'}`}
+                          title="Toggle status"
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              user.status === 'Active' ? 'bg-[#193116]' : 'bg-[#bcbeab]'
+                            className={`w-2 h-2 rounded-full ${
+                              isActive ? 'bg-emerald-500' : 'bg-stone-400'
                             }`}
                           />
                           {user.status}
@@ -384,13 +395,13 @@ export const UserManagement: React.FC<UserManagementProps> = ({
 
                       {/* Actions: Edit & Re-sync */}
                       <td className="users-td text-right">
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleOpenEdit(user)}
-                            className="p-2 rounded-xl text-[#193116]/70 hover:text-[#193116] hover:bg-[#bcbeab]/25 transition-colors cursor-pointer disabled:opacity-40"
-                            title="Edit member & website access"
+                            className="users-action-btn users-action-edit"
+                            title="Edit member"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
@@ -398,8 +409,8 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleResyncClick(user)}
-                            className="p-2 rounded-xl text-[#0f766e]/80 hover:text-[#0f766e] hover:bg-[#0f766e]/10 transition-colors cursor-pointer disabled:opacity-40"
-                            title="Re-sync member to granted websites"
+                            className="users-action-btn users-action-sync"
+                            title="Re-sync access"
                           >
                             <RefreshCw className={`w-4 h-4 ${isBusy ? 'animate-spin' : ''}`} />
                           </button>
