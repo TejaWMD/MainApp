@@ -1,31 +1,34 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const MANAGER_SUPABASE_URL = 'https://mjrqamakqqsqqmuvaqpw.supabase.co';
-const MANAGER_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qcnFhbWFrcXFzcXFtdXZhcXB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0NjQyOTgsImV4cCI6MjEwODA0MDI5OH0.5VWlGTl87khT4JHlLLoT8IAwmceToyNZcN2EjfDohKg';
+const MANAGER_SUPABASE_URL = (import.meta.env.VITE_MANAGER_SUPABASE_URL ?? '').trim();
+const MANAGER_SUPABASE_ANON_KEY = (import.meta.env.VITE_MANAGER_SUPABASE_ANON_KEY ?? '').trim();
 
-const QAQC_SUPABASE_URL = 'https://mfeojzfaeyctdtgwldem.supabase.co';
-const QAQC_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1mZW9qemZhZXljdGR0Z3dsZGVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NzgwNTksImV4cCI6MjExMDQ1NDA1OX0.M07IpoxwWEJiFZiPMPzLlfn0vR8hclPzrB7iceFS1t8';
+const QAQC_SUPABASE_URL = (import.meta.env.VITE_QAQC_SUPABASE_URL ?? '').trim();
+const QAQC_SUPABASE_ANON_KEY = (import.meta.env.VITE_QAQC_SUPABASE_ANON_KEY ?? '').trim();
 
-const VAPID_PUBLIC_KEY =
-  'BCEB9PkPPBOooUYwvmg1UZalOVO10DVdzsdCcKAoHFyARTSRsSjFogXcLzF0KSbLv6Z4IW548ttA0vCBfmMExqI';
+const VAPID_PUBLIC_KEY = (import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '').trim();
 
-const managerSupabase = createClient(MANAGER_SUPABASE_URL, MANAGER_SUPABASE_ANON_KEY, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
-  },
-});
+const managerSupabase: SupabaseClient | null =
+  MANAGER_SUPABASE_URL && MANAGER_SUPABASE_ANON_KEY
+    ? createClient(MANAGER_SUPABASE_URL, MANAGER_SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      })
+    : null;
 
-const qaqcSupabase = createClient(QAQC_SUPABASE_URL, QAQC_SUPABASE_ANON_KEY, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
-  },
-});
+const qaqcSupabase: SupabaseClient | null =
+  QAQC_SUPABASE_URL && QAQC_SUPABASE_ANON_KEY
+    ? createClient(QAQC_SUPABASE_URL, QAQC_SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      })
+    : null;
 
 export interface PushTargetContext {
   userId: string;
@@ -98,6 +101,9 @@ async function saveSubscriptionToManagerDb(
   userId: string,
   sub: PushSubscription
 ): Promise<{ ok: boolean; error?: string }> {
+  if (!managerSupabase) {
+    return { ok: false, error: 'ManagerDashboard Supabase environment variables not configured' };
+  }
   const p256dh = encodeSubscriptionKey(sub, 'p256dh');
   const auth = encodeSubscriptionKey(sub, 'auth');
 
@@ -138,6 +144,9 @@ async function saveSubscriptionToQaqcDb(
   userEmail: string,
   sub: PushSubscription
 ): Promise<{ ok: boolean; error?: string }> {
+  if (!qaqcSupabase) {
+    return { ok: false, error: 'QAQCWeb Supabase environment variables not configured' };
+  }
   const cleanEmail = String(userEmail || '').trim().toLowerCase();
   if (!cleanEmail) return { ok: false, error: 'Missing user email' };
 
@@ -244,7 +253,7 @@ export async function getPushStatus(ctx: PushTargetContext): Promise<PushStatus>
   }
 
   // Silently ensure this device's push endpoint is registered in each app's own DB
-  if (ctx.hasManagerAccess) {
+  if (ctx.hasManagerAccess && managerSupabase) {
     try {
       const { data, error } = await managerSupabase
         .from('push_subscriptions')
@@ -262,7 +271,7 @@ export async function getPushStatus(ctx: PushTargetContext): Promise<PushStatus>
     }
   }
 
-  if (ctx.hasQaqcAccess && ctx.userEmail) {
+  if (ctx.hasQaqcAccess && ctx.userEmail && qaqcSupabase) {
     try {
       const cleanEmail = ctx.userEmail.trim().toLowerCase();
       const { data, error } = await qaqcSupabase
@@ -329,6 +338,14 @@ export async function enablePushNotifications(
     };
   }
 
+  if (!VAPID_PUBLIC_KEY) {
+    return {
+      ok: false,
+      status: await getPushStatus(ctx),
+      message: 'Push notifications are not configured (missing VITE_VAPID_PUBLIC_KEY).',
+    };
+  }
+
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
     sub = await reg.pushManager.subscribe({
@@ -358,7 +375,7 @@ export async function disablePushNotifications(
   const sub = reg ? await reg.pushManager.getSubscription() : null;
 
   if (sub) {
-    if (ctx.hasManagerAccess) {
+    if (ctx.hasManagerAccess && managerSupabase) {
       try {
         await managerSupabase
           .from('push_subscriptions')
@@ -368,7 +385,7 @@ export async function disablePushNotifications(
         // Ignore DB delete error
       }
     }
-    if (ctx.hasQaqcAccess && ctx.userEmail) {
+    if (ctx.hasQaqcAccess && ctx.userEmail && qaqcSupabase) {
       try {
         await qaqcSupabase
           .from('qaqc_push_subscriptions')

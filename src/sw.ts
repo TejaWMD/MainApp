@@ -40,9 +40,8 @@ interface SwGlobal {
 
 const sw = globalThis as unknown as SwGlobal;
 
-const MANAGER_SUPABASE_URL = 'https://mjrqamakqqsqqmuvaqpw.supabase.co';
-const MANAGER_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qcnFhbWFrcXFzcXFtdXZhcXB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0NjQyOTgsImV4cCI6MjEwODA0MDI5OH0.5VWlGTl87khT4JHlLLoT8IAwmceToyNZcN2EjfDohKg';
+const MANAGER_SUPABASE_URL = (import.meta.env.VITE_MANAGER_SUPABASE_URL ?? '').trim();
+const MANAGER_SUPABASE_ANON_KEY = (import.meta.env.VITE_MANAGER_SUPABASE_ANON_KEY ?? '').trim();
 
 clientsClaim();
 cleanupOutdatedCaches();
@@ -104,7 +103,7 @@ async function shouldSuppressUrgentNotification(
       (titleStr.match(/QRY-\d+/i) && titleStr.match(/QRY-\d+/i)![0]) ||
       (tagStr.match(/qry-\d+/i) && tagStr.match(/qry-\d+/i)![0]);
 
-    if (!rawQueryId) {
+    if (!rawQueryId || !MANAGER_SUPABASE_URL || !MANAGER_SUPABASE_ANON_KEY) {
       return false;
     }
 

@@ -1,7 +1,6 @@
 -- ============================================================================
 -- MainApp Migration: Rename Websites & Per-User Website Access
 -- Safe, non-destructive, idempotent migration for MainApp Supabase
--- (https://omkpwhlvidwyhdivqpoe.supabase.co)
 -- ============================================================================
 
 -- 1. Ensure public.users has required columns without touching existing data
