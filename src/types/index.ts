@@ -1,4 +1,13 @@
-export type Role = 'admin' | 'manager' | 'account_manager' | 'staff';
+export type Role = 'superadmin' | 'admin' | 'manager' | 'account_manager' | 'staff';
+
+export const SUPERADMIN_EMAIL = 'wmgteja@gmail.com';
+
+export function isSuperAdmin(user?: { role?: string; email?: string } | null): boolean {
+  if (!user) return false;
+  const role = String(user.role || '').trim().toLowerCase();
+  const email = String(user.email || '').trim().toLowerCase();
+  return role === 'superadmin' || (role === 'admin' && email === SUPERADMIN_EMAIL);
+}
 
 export type AppId = 'manager' | 'purchase' | 'sales' | 'qaqc';
 

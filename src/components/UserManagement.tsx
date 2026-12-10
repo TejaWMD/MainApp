@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import { User, Role, WEBSITE_CATALOG, UserSyncResults } from '../types';
+import { User, Role, WEBSITE_CATALOG, UserSyncResults, isSuperAdmin } from '../types';
 import { AddUserModal } from './AddUserModal';
 import '../styles/user-management.css';
 
@@ -68,6 +68,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
 
   const getRoleBadgeStyle = (role: Role) => {
     switch (role) {
+      case 'superadmin':
       case 'admin':
         return 'bg-[#83121c]/12 text-[#83121c] border-[#83121c]/25';
       case 'manager':
@@ -148,7 +149,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
   };
 
   const getUserApps = (user: User): string[] => {
-    if (user.role === 'admin') return WEBSITE_CATALOG.map((w) => w.id);
+    if (isSuperAdmin(user)) return WEBSITE_CATALOG.map((w) => w.id);
     return Array.from(
       new Set(
         (user.accessible_apps || []).map((a) => (a === 'prediction' ? 'purchase' : a))
@@ -321,7 +322,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
                               user.role
                             )}`}
                           >
-                            {user.role_label || user.role}
+                            {isSuperAdmin(user) ? 'Superadmin' : user.role_label || user.role}
                           </span>
                           <span className="text-xs font-semibold text-[#4d5a44]">
                             {user.department}

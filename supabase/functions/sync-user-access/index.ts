@@ -15,7 +15,13 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-type Role = 'admin' | 'manager' | 'account_manager' | 'staff';
+type Role = 'superadmin' | 'admin' | 'manager' | 'account_manager' | 'staff';
+
+function isSuperAdmin(role: string, email: string): boolean {
+  const cleanRole = String(role || '').trim().toLowerCase();
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  return cleanRole === 'superadmin' || (cleanRole === 'admin' && cleanEmail === TEAM_ACCESS_OWNER_EMAIL);
+}
 
 interface UserInput {
   id: string;
@@ -57,6 +63,8 @@ function computeInitials(name: string): string {
 
 function defaultRoleLabel(role: Role): string {
   switch (role) {
+    case 'superadmin':
+      return 'Superadmin';
     case 'admin':
       return 'Admin';
     case 'manager':
@@ -68,8 +76,8 @@ function defaultRoleLabel(role: Role): string {
   }
 }
 
-function normalizeAccessibleApps(role: Role, rawApps?: string[]): string[] {
-  if (role === 'admin') {
+function normalizeAccessibleApps(role: Role, email: string, rawApps?: string[]): string[] {
+  if (isSuperAdmin(role, email)) {
     return ['manager', 'purchase', 'sales', 'qaqc'];
   }
   const normalized = Array.from(
@@ -106,8 +114,9 @@ async function syncToManagerDashboard(
     return { ok: false, action: 'error', message: 'ManagerDashboard secrets not configured' };
   }
 
-  const hasAccess = user.role === 'admin' || user.accessible_apps.includes('manager');
-  const isAllowedRole = user.role === 'admin' || user.role === 'manager' || user.role === 'account_manager';
+  const superAdmin = isSuperAdmin(user.role, user.email);
+  const hasAccess = superAdmin || user.accessible_apps.includes('manager');
+  const isAllowedRole = superAdmin || user.role === 'admin' || user.role === 'manager' || user.role === 'account_manager';
 
   if (hasAccess && user.status === 'Active') {
     if (!isAllowedRole) {
@@ -200,17 +209,20 @@ async function syncToQaqcWeb(
     return { ok: false, action: 'error', message: 'Factory (QAQC) secrets not configured' };
   }
 
-  const hasAccess = user.role === 'admin' || user.accessible_apps.includes('qaqc');
-  const qaqcRole = user.role === 'admin' ? 'admin' : 'staff';
+  const superAdmin = isSuperAdmin(user.role, user.email);
+  const hasAccess = superAdmin || user.accessible_apps.includes('qaqc');
+  // New non-superadmin users (including scoped Admins) start as 'staff' in QAQC so
+  // per-module permissions apply; Teja can promote to QAQC Admin inside Factory QAQC if needed.
+  const defaultNewQaqcRole = superAdmin ? 'admin' : 'staff';
 
   // Match by id first, then by email (handles legacy QAQC IDs cleanly without violating unique email index)
-  const { data: byId } = await client.from('users').select('id').eq('id', user.id).maybeSingle();
+  const { data: byId } = await client.from('users').select('id, role').eq('id', user.id).maybeSingle();
   let existingId: string | null = byId?.id ?? null;
 
   if (!existingId) {
     const { data: byEmail } = await client
       .from('users')
-      .select('id')
+      .select('id, role')
       .ilike('email', user.email)
       .eq('deleted', false)
       .maybeSingle();
@@ -219,11 +231,11 @@ async function syncToQaqcWeb(
 
   if (hasAccess && user.status === 'Active') {
     if (existingId) {
-      // IMPORTANT: Never overwrite `permissions` on update so per-person QAQC permissions stay intact
+      // IMPORTANT: Never overwrite `permissions` or non-superadmin `role` on update so
+      // per-person QAQC module permissions and scoped-admin roles stay intact.
       const updatePayload: Record<string, unknown> = {
         name: user.name,
         email: user.email,
-        role: qaqcRole,
         role_label: user.role_label,
         dept: user.department,
         avatar_initials: user.avatar_initials,
@@ -231,6 +243,9 @@ async function syncToQaqcWeb(
         deleted: false,
         updated_at: new Date().toISOString(),
       };
+      if (superAdmin) {
+        updatePayload.role = 'admin';
+      }
       if (user.password) {
         updatePayload.password = user.password;
       }
@@ -239,7 +254,7 @@ async function syncToQaqcWeb(
       return {
         ok: true,
         action: 'synced',
-        message: 'Updated in Factory (QAQC) (existing module permissions preserved)',
+        message: 'Updated in Factory (QAQC) (existing role & module permissions preserved)',
       };
     }
 
@@ -248,7 +263,7 @@ async function syncToQaqcWeb(
       name: user.name,
       email: user.email,
       password: user.password || '',
-      role: qaqcRole,
+      role: defaultNewQaqcRole,
       role_label: user.role_label,
       dept: user.department,
       avatar_initials: user.avatar_initials,
@@ -292,7 +307,7 @@ async function syncToPurchase(
     return { ok: false, action: 'error', message: 'Purchase secrets not configured' };
   }
 
-  const hasAccess = user.role === 'admin' || user.accessible_apps.includes('purchase');
+  const hasAccess = isSuperAdmin(user.role, user.email) || user.accessible_apps.includes('purchase');
 
   if (hasAccess && user.status === 'Active') {
     const { error } = await client.from('users').upsert(
@@ -393,7 +408,7 @@ Deno.serve(async (req: Request) => {
       const cleanEmail = input.email.trim().toLowerCase();
       const cleanRole = input.role;
       const cleanStatus: 'Active' | 'Inactive' = input.status === 'Inactive' ? 'Inactive' : 'Active';
-      const cleanApps = normalizeAccessibleApps(cleanRole, input.accessible_apps);
+      const cleanApps = normalizeAccessibleApps(cleanRole, cleanEmail, input.accessible_apps);
 
       // Keep existing password if editing without changing password
       let effectivePassword = input.password?.trim() || '';
@@ -489,7 +504,11 @@ Deno.serve(async (req: Request) => {
         avatar_initials: existing.avatar_initials || computeInitials(existing.name || 'WM'),
         phone: existing.phone || null,
         status: nextStatus,
-        accessible_apps: normalizeAccessibleApps(existing.role as Role, existing.accessible_apps),
+        accessible_apps: normalizeAccessibleApps(
+          existing.role as Role,
+          String(existing.email || '').trim().toLowerCase(),
+          existing.accessible_apps
+        ),
       };
     } else {
       return jsonResponse({ error: `Unsupported action: ${action}` }, 400);
@@ -502,7 +521,9 @@ Deno.serve(async (req: Request) => {
       syncToPurchase(targetUser),
     ]);
 
-    const salesHasAccess = targetUser.role === 'admin' || targetUser.accessible_apps.includes('sales');
+    const salesHasAccess =
+      isSuperAdmin(targetUser.role, targetUser.email) ||
+      targetUser.accessible_apps.includes('sales');
     const salesRes: SyncStepResult = {
       ok: true,
       action: 'sso_only',

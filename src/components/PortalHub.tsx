@@ -14,7 +14,7 @@ import {
   Users,
   LayoutGrid,
 } from 'lucide-react';
-import { User, AppItem } from '../types';
+import { User, AppItem, isSuperAdmin } from '../types';
 import { supabase } from '../config/supabaseClient';
 import {
   getPushStatus,
@@ -142,12 +142,8 @@ async function fetchChildSiteSignature(baseUrl: string): Promise<string | null> 
   }
 }
 
-const TEAM_ACCESS_OWNER_EMAIL = 'wmgteja@gmail.com';
-
 export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) => {
-  const canManageTeam =
-    currentUser.role === 'admin' &&
-    currentUser.email.trim().toLowerCase() === TEAM_ACCESS_OWNER_EMAIL;
+  const canManageTeam = isSuperAdmin(currentUser);
   const [activeView, setActiveView] = useState<'hub' | 'users'>('hub');
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
@@ -172,6 +168,12 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
 
   const buildAuthenticatedAppUrl = useCallback(
     (targetUrl: string, hashPath?: string | null): string => {
+      const superAdmin = isSuperAdmin(currentUser);
+      const effectiveApps = superAdmin
+        ? ['manager', 'purchase', 'sales', 'qaqc']
+        : Array.isArray(currentUser.accessible_apps)
+          ? currentUser.accessible_apps.map((a) => (a === 'prediction' ? 'purchase' : a))
+          : [];
       const ssoPayload = {
         id: currentUser.id,
         email: currentUser.email,
@@ -181,6 +183,8 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
         department: currentUser.department,
         avatar_initials: currentUser.avatar_initials,
         phone: currentUser.phone || '',
+        is_superadmin: superAdmin,
+        accessible_apps: effectiveApps,
         portal_url: window.location.href.split('?')[0].split('#')[0],
         issued_at: Date.now(),
       };
@@ -362,7 +366,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
   };
 
   const checkAppAccess = (app: AppItem): boolean => {
-    if (currentUser.role === 'admin') return true;
+    if (isSuperAdmin(currentUser)) return true;
     // ManagerDashboard (Query Portal) is strictly not for staff
     if (app.id === 'manager' && currentUser.role === 'staff') return false;
     const userApps = Array.isArray(currentUser.accessible_apps)

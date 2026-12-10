@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, UserCheck, User as UserIcon, Lock, Mail, Phone, Hash, Globe } from 'lucide-react';
-import { User, Role, WEBSITE_CATALOG } from '../types';
+import { User, Role, WEBSITE_CATALOG, isSuperAdmin } from '../types';
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -66,8 +66,9 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
       setPhone(initialUser.phone || '');
       setStatus(initialUser.status === 'Inactive' ? 'Inactive' : 'Active');
       const normalized = normalizeAppsList(initialUser.accessible_apps);
+      const superAdmin = isSuperAdmin(initialUser);
       setAccessibleApps(
-        initialUser.role === 'admin'
+        superAdmin
           ? WEBSITE_CATALOG.map((w) => w.id)
           : initialUser.role === 'staff'
             ? normalized.filter((a) => a !== 'manager')
@@ -88,12 +89,14 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isTargetSuperAdmin = isSuperAdmin({ role, email });
+
   const handleRoleChange = (nextRole: Role) => {
     setRole(nextRole);
     if (!isEditing) {
       setUserId(generateDefaultId(nextRole));
     }
-    if (nextRole === 'admin') {
+    if (isSuperAdmin({ role: nextRole, email })) {
       setAccessibleApps(WEBSITE_CATALOG.map((w) => w.id));
     } else if (nextRole === 'staff') {
       setAccessibleApps((prev) => prev.filter((id) => id !== 'manager'));
@@ -101,7 +104,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
   };
 
   const toggleAppAccess = (appId: string) => {
-    if (role === 'admin') return;
+    if (isTargetSuperAdmin) return;
     if (role === 'staff' && appId === 'manager') return;
 
     setAccessibleApps((prev) =>
@@ -139,7 +142,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
         .toUpperCase() || 'WM';
 
     const finalApps =
-      role === 'admin'
+      isSuperAdmin({ role, email: cleanEmail })
         ? WEBSITE_CATALOG.map((w) => w.id)
         : role === 'staff'
           ? accessibleApps.filter((a) => a !== 'manager')
@@ -342,9 +345,14 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
                 <Globe className="w-3.5 h-3.5 text-[#bf944b]" />
                 <span>Website Access</span>
               </label>
-              {role === 'admin' && (
+              {isTargetSuperAdmin && (
                 <span className="text-[10px] font-bold text-[#83121c]">
-                  Admins have access to all websites
+                  Superadmin has access to all websites
+                </span>
+              )}
+              {!isTargetSuperAdmin && role === 'admin' && (
+                <span className="text-[10px] font-bold text-[#193116]/65">
+                  Select only the websites this Admin needs
                 </span>
               )}
               {role === 'staff' && (
@@ -356,9 +364,9 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {WEBSITE_CATALOG.map((site) => {
-                const isDisabled = role === 'admin' || (role === 'staff' && !site.allowStaff);
+                const isDisabled = isTargetSuperAdmin || (role === 'staff' && !site.allowStaff);
                 const isChecked =
-                  role === 'admin' ? true : accessibleApps.includes(site.id);
+                  isTargetSuperAdmin ? true : accessibleApps.includes(site.id);
 
                 return (
                   <label
