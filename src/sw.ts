@@ -68,10 +68,6 @@ registerRoute(
   })
 );
 
-sw.addEventListener('install', () => {
-  void sw.skipWaiting();
-});
-
 sw.addEventListener('message', (event: MessageEvent) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     void sw.skipWaiting();

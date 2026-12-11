@@ -2,42 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const buildVersion = `${Date.now()}`
-
-function versionManifestPlugin() {
-  return {
-    name: 'wmd-version-manifest',
-    generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'version.json',
-        source: JSON.stringify(
-          {
-            version: buildVersion,
-            builtAt: new Date().toISOString(),
-          },
-          null,
-          2
-        ),
-      })
-    },
-  }
-}
-
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  define: {
-    __APP_VERSION__: JSON.stringify(buildVersion),
-  },
   plugins: [
     react(),
-    versionManifestPlugin(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: false,
       injectManifest: {
         // Only precache static icons/manifest so HTML/JS/CSS are never stuck in a Cache-First precache

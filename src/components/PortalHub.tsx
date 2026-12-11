@@ -114,34 +114,6 @@ function normalizeAppRecord(app: AppItem): AppItem {
   return app;
 }
 
-async function fetchChildSiteSignature(baseUrl: string): Promise<string | null> {
-  if (!navigator.onLine) return null;
-  try {
-    const probeUrl = new URL(baseUrl);
-    probeUrl.searchParams.set('_t', String(Date.now()));
-    const response = await fetch(probeUrl.toString(), {
-      cache: 'no-store',
-      headers: {
-        pragma: 'no-cache',
-        'cache-control': 'no-cache, no-store, must-revalidate',
-      },
-    });
-    if (!response.ok) return null;
-
-    const html = await response.text();
-    const assetMatches = Array.from(
-      html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css)[^"']*)["']/gi),
-      (m) => m[1]
-    ).join('|');
-    const etag = response.headers.get('etag') || '';
-    const lastModified = response.headers.get('last-modified') || '';
-
-    return `${assetMatches}::${etag}::${lastModified}` || html.slice(0, 500);
-  } catch {
-    return null;
-  }
-}
-
 export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) => {
   const canManageTeam = isSuperAdmin(currentUser);
   const [activeView, setActiveView] = useState<'hub' | 'users'>('hub');
@@ -158,7 +130,6 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
   const [isPushBusy, setIsPushBusy] = useState(false);
   const [pushBanner, setPushBanner] = useState<{ type: 'info' | 'error'; text: string } | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const activeSignatureRef = useRef<string | null>(null);
   const pendingLaunchAppIdRef = useRef<string | null>(
     new URLSearchParams(window.location.search).get('app')
   );
@@ -204,7 +175,6 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
   const closeActiveApp = useCallback((fromPopState = false) => {
     setActiveApp(null);
     setIsAppLoading(false);
-    activeSignatureRef.current = null;
     if (!fromPopState && window.history.state?.wmdActiveApp) {
       window.history.back();
     }
@@ -236,90 +206,47 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
     };
   }, [activeApp, closeActiveApp]);
 
-  // Monitor the currently open child website for new GitHub Pages deployments
-  useEffect(() => {
-    if (!activeApp) return;
-
-    let cancelled = false;
-
-    const checkChildWebsiteUpdate = async () => {
-      const latestSignature = await fetchChildSiteSignature(activeApp.baseUrl);
-      if (cancelled || !latestSignature) return;
-
-      if (!activeSignatureRef.current) {
-        activeSignatureRef.current = latestSignature;
-        return;
-      }
-
-      if (latestSignature !== activeSignatureRef.current) {
-        activeSignatureRef.current = latestSignature;
-        try {
-          await fetch(activeApp.baseUrl, { cache: 'reload', mode: 'no-cors' });
-        } catch {
-          // Ignore cache reload errors
-        }
-        setActiveApp((prev) =>
-          prev
-            ? {
-                ...prev,
-                url: buildAuthenticatedAppUrl(prev.baseUrl),
-              }
-            : null
+  const loadApps = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('apps')
+        .select('*')
+        .eq('is_active', true);
+      if (!error && data && data.length > 0) {
+        const normalized = (data as AppItem[]).map(normalizeAppRecord);
+        const deduped = Array.from(
+          new Map(normalized.map((item) => [item.id, item])).values()
         );
+        setApps(sortAppsForDisplay(deduped));
       }
-    };
-
-    void checkChildWebsiteUpdate();
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        void checkChildWebsiteUpdate();
-      }
-    };
-    const handleFocus = () => {
-      void checkChildWebsiteUpdate();
-    };
-
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('online', handleFocus);
-    const intervalId = window.setInterval(() => {
-      void checkChildWebsiteUpdate();
-    }, 60 * 1000);
-
-    return () => {
-      cancelled = true;
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('online', handleFocus);
-      window.clearInterval(intervalId);
-    };
-  }, [activeApp?.baseUrl, buildAuthenticatedAppUrl]);
-
-  useEffect(() => {
-    async function loadApps() {
-      try {
-        const { data, error } = await supabase
-          .from('apps')
-          .select('*')
-          .eq('is_active', true);
-        if (!error && data && data.length > 0) {
-          const normalized = (data as AppItem[]).map(normalizeAppRecord);
-          const deduped = Array.from(
-            new Map(normalized.map((item) => [item.id, item])).values()
-          );
-          setApps(sortAppsForDisplay(deduped));
-        }
-      } catch (err) {
-        console.warn('Could not load apps from Supabase, using defaults', err);
-      }
+    } catch (err) {
+      console.warn('Could not load apps from Supabase, using defaults', err);
     }
-    loadApps();
   }, []);
 
-  const loadAllUsers = useCallback(async () => {
+  // Load workspace apps and keep them synced live via Supabase Realtime (no page reloads)
+  useEffect(() => {
+    void loadApps();
+
+    const channel = supabase
+      .channel('public:apps')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'apps' },
+        () => {
+          void loadApps();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [loadApps]);
+
+  const loadAllUsers = useCallback(async (silent = false) => {
     if (!canManageTeam) return;
-    setIsLoadingUsers(true);
+    if (!silent) setIsLoadingUsers(true);
     try {
       const { data, error } = await supabase
         .from('users')
@@ -331,14 +258,29 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
     } catch (err) {
       console.warn('Could not load users from Supabase', err);
     } finally {
-      setIsLoadingUsers(false);
+      if (!silent) setIsLoadingUsers(false);
     }
   }, [canManageTeam]);
 
   useEffect(() => {
-    if (canManageTeam && activeView === 'users') {
-      void loadAllUsers();
-    }
+    if (!canManageTeam || activeView !== 'users') return;
+
+    void loadAllUsers();
+
+    const channel = supabase
+      .channel('public:users:admin')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'users' },
+        () => {
+          void loadAllUsers(true);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [canManageTeam, activeView, loadAllUsers]);
 
   const handleSaveUser = async (user: User) => {
@@ -402,23 +344,14 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
   const handleLaunch = useCallback(async (app: AppItem, hashPath?: string | null) => {
     if (!checkAppAccess(app)) return;
     const targetUrl = await resolveLaunchUrl(app.url);
-
-    // Warm the browser HTTP cache for the child website so it always loads the newest deployment
-    try {
-      await fetch(targetUrl, { cache: 'reload', mode: 'no-cors' });
-    } catch {
-      // Ignore network errors
-    }
-
     const destinationUrl = buildAuthenticatedAppUrl(targetUrl, hashPath);
-    activeSignatureRef.current = null;
 
     // Open inside the PWA's own full-screen shell so mobile OS browsers
     // do not show an external URL bar / close-banner sheet.
     window.history.pushState({ wmdActiveApp: app.id }, '');
     setIsAppLoading(true);
     setActiveApp({ app, baseUrl: targetUrl, url: destinationUrl });
-  }, [apps, buildAuthenticatedAppUrl, currentUser]);
+  }, [buildAuthenticatedAppUrl, currentUser]);
 
   const getPushContext = useCallback(() => {
     const managerApp = apps.find((a) => a.id === 'manager');
