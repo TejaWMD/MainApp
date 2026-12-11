@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, UserCheck, User as UserIcon, Lock, Mail, Phone, Hash, Globe } from 'lucide-react';
-import { User, Role, WEBSITE_CATALOG, isSuperAdmin } from '../types';
+import { User, Role, WEBSITE_CATALOG, SUB_COMPANIES, SubCompanyId, isSuperAdmin } from '../types';
+import wmgLogo from '../assets/wmg-logo.jpg';
+import wmdLogo from '../assets/wmd-logo.jpg';
+
+const COMPANY_LOGOS: Record<SubCompanyId, string> = {
+  WMG: wmgLogo,
+  WMD: wmdLogo,
+};
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -362,36 +369,58 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {WEBSITE_CATALOG.map((site) => {
-                const isDisabled = isTargetSuperAdmin || (role === 'staff' && !site.allowStaff);
-                const isChecked =
-                  isTargetSuperAdmin ? true : accessibleApps.includes(site.id);
-
+            <div className="space-y-3">
+              {SUB_COMPANIES.map((company) => {
+                const companySites = WEBSITE_CATALOG.filter((w) => w.company === company.id);
                 return (
-                  <label
-                    key={site.id}
-                    className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl border text-xs font-bold transition-all ${
-                      isDisabled
-                        ? 'opacity-60 cursor-not-allowed bg-[#bcbeab]/10 border-[#bcbeab]/30'
-                        : isChecked
-                          ? 'cursor-pointer bg-[#193116]/5 border-[#193116]/35'
-                          : 'cursor-pointer bg-white border-[#bcbeab]/50 hover:border-[#bf944b]'
-                    }`}
+                  <div
+                    key={company.id}
+                    className="rounded-2xl border border-[#bcbeab]/45 bg-[#fbfaf6] p-3"
                   >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      disabled={isDisabled}
-                      onChange={() => toggleAppAccess(site.id)}
-                      className="w-4 h-4 rounded accent-[#193116] cursor-pointer disabled:cursor-not-allowed"
-                    />
-                    <span
-                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: site.color }}
-                    />
-                    <span className="text-[#193116] truncate">{site.name}</span>
-                  </label>
+                    <div className="flex items-center gap-2 mb-2">
+                      <img
+                        src={COMPANY_LOGOS[company.id]}
+                        alt={company.name}
+                        className="w-5 h-5 rounded object-contain bg-white border border-[#09234e]/15 p-0.5"
+                      />
+                      <span className="text-[11px] font-extrabold tracking-wide text-[#09234e]">
+                        {company.name}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {companySites.map((site) => {
+                        const isDisabled = isTargetSuperAdmin || (role === 'staff' && !site.allowStaff);
+                        const isChecked =
+                          isTargetSuperAdmin ? true : accessibleApps.includes(site.id);
+
+                        return (
+                          <label
+                            key={site.id}
+                            className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                              isDisabled
+                                ? 'opacity-60 cursor-not-allowed bg-[#bcbeab]/10 border-[#bcbeab]/30'
+                                : isChecked
+                                  ? 'cursor-pointer bg-[#193116]/5 border-[#193116]/35'
+                                  : 'cursor-pointer bg-white border-[#bcbeab]/50 hover:border-[#bf944b]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              disabled={isDisabled}
+                              onChange={() => toggleAppAccess(site.id)}
+                              className="w-4 h-4 rounded accent-[#193116] cursor-pointer disabled:cursor-not-allowed"
+                            />
+                            <span
+                              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: site.color }}
+                            />
+                            <span className="text-[#193116] truncate">{site.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>

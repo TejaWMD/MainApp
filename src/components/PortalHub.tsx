@@ -5,7 +5,6 @@ import {
   ShoppingCart,
   ClipboardCheck,
   ArrowUpRight,
-  Lock,
   LogOut,
   Briefcase,
   BadgeCheck,
@@ -14,7 +13,14 @@ import {
   Users,
   LayoutGrid,
 } from 'lucide-react';
-import { User, AppItem, isSuperAdmin } from '../types';
+import {
+  User,
+  AppItem,
+  SubCompanyId,
+  SUB_COMPANIES,
+  getAppCompany,
+  isSuperAdmin,
+} from '../types';
 import { supabase } from '../config/supabaseClient';
 import {
   getPushStatus,
@@ -28,8 +34,15 @@ import {
   resyncUserToApps,
 } from '../utils/userSync';
 import { UserManagement } from './UserManagement';
+import westMalayanLogo from '../assets/west-malayan-logo.jpg';
+import wmgLogo from '../assets/wmg-logo.jpg';
 import wmdLogo from '../assets/wmd-logo.jpg';
 import '../styles/portal-hub.css';
+
+const COMPANY_LOGOS: Record<SubCompanyId, string> = {
+  WMG: wmgLogo,
+  WMD: wmdLogo,
+};
 
 interface PortalHubProps {
   currentUser: User;
@@ -84,7 +97,7 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   qaqc: ClipboardCheck,
 };
 
-const APP_DISPLAY_ORDER = ['manager', 'purchase', 'qaqc', 'sales'];
+const APP_DISPLAY_ORDER = ['purchase', 'qaqc', 'sales', 'manager'];
 
 function sortAppsForDisplay(items: AppItem[]): AppItem[] {
   return [...items].sort((a, b) => {
@@ -103,15 +116,20 @@ function normalizeAppRecord(app: AppItem): AppItem {
       id: 'purchase',
       name: 'Purchase',
       badge: app.badge === 'Forecasting' ? 'Purchase' : app.badge || 'Purchase',
+      company: 'WMG',
     };
   }
   if (app.id === 'qaqc') {
     return {
       ...app,
       name: 'Factory (QAQC)',
+      company: 'WMG',
     };
   }
-  return app;
+  return {
+    ...app,
+    company: app.company || getAppCompany(app.id),
+  };
 }
 
 export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) => {
@@ -427,7 +445,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
         if (res.ok) {
           setPushBanner({
             type: 'info',
-            text: 'Push notifications enabled! Alerts will pop up even when WMD Hub is closed.',
+            text: 'Push notifications enabled! Alerts will pop up even when West Malayan Hub is closed.',
           });
         } else if (res.message) {
           setPushBanner({ type: 'error', text: res.message });
@@ -453,7 +471,14 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
     }
   };
 
-  const accessibleCount = apps.filter(checkAppAccess).length;
+  const accessibleApps = apps.filter(checkAppAccess);
+  const accessibleCount = accessibleApps.length;
+
+  const visibleCompanySections = SUB_COMPANIES.map((company) => ({
+    ...company,
+    logo: COMPANY_LOGOS[company.id],
+    apps: accessibleApps.filter((app) => (app.company || getAppCompany(app.id)) === company.id),
+  })).filter((section) => section.apps.length > 0);
 
   return (
     <div className="hub-wrapper">
@@ -462,7 +487,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
         <header className="hub-topbar">
           <div className="hub-brand">
             <h1 className="hub-brand-title">
-              WMD <span className="hub-brand-accent">Hub</span>
+              West Malayan <span className="hub-brand-accent">Hub</span>
             </h1>
           </div>
 
@@ -512,12 +537,12 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
                     : 'Enable Alerts'}
               </span>
             </button>
-            <button type="button" onClick={onLogout} className="hub-signout-btn">
+            <button type="button" onClick={onLogout} className="hub-signout-btn" title="Sign Out">
               <LogOut className="hub-signout-icon" />
               <span className="hub-signout-label">Sign Out</span>
             </button>
             <div className="hub-brand-logo">
-              <img src={wmdLogo} alt="WMD Hub" />
+              <img src={westMalayanLogo} alt="West Malayan Hub" />
             </div>
           </div>
         </header>
@@ -573,63 +598,83 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
               <span className="hub-apps-count">{accessibleCount} available</span>
             </div>
 
-            {/* Workspace Grid */}
-            <section className="hub-card-grid" aria-label="Workspaces">
-              {apps.map((app) => {
-                const Icon = ICON_MAP[app.id] || ShoppingCart;
-                const hasAccess = checkAppAccess(app);
-
-                return (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => handleLaunch(app)}
-                    disabled={!hasAccess}
-                    className="hub-workspace-card group"
-                    style={{
-                      opacity: hasAccess ? 1 : 0.6,
-                      cursor: hasAccess ? 'pointer' : 'not-allowed',
-                    }}
+            {/* Sub-Company Workspace Sections (WMG & WMD) */}
+            {visibleCompanySections.length === 0 ? (
+              <section className="hub-empty-state" aria-label="No workspaces available">
+                <p className="hub-empty-title">No workspaces assigned</p>
+                <p className="hub-empty-desc">
+                  Contact your administrator to request workspace access.
+                </p>
+              </section>
+            ) : (
+              <div className="hub-company-list">
+                {visibleCompanySections.map((section) => (
+                  <section
+                    key={section.id}
+                    className="hub-company-section"
+                    aria-label={`${section.name} Workspaces`}
                   >
-                    <div className="hub-card-top">
-                      <div className="hub-card-icon-box" style={{ backgroundColor: app.color }}>
-                        <Icon className="hub-card-icon" />
+                    <div className="hub-company-header">
+                      <div className="hub-company-identity">
+                        <div className="hub-company-logo-frame">
+                          <img
+                            src={section.logo}
+                            alt={`${section.name} Logo`}
+                            className="hub-company-logo-img"
+                          />
+                        </div>
+                        <h4 className="hub-company-name">{section.name}</h4>
                       </div>
-                      <span
-                        className="hub-card-tag"
-                        style={{
-                          backgroundColor: `${app.color}18`,
-                          color: app.color,
-                          border: `1px solid ${app.color}38`,
-                        }}
-                      >
-                        {app.badge}
+                      <span className="hub-company-count">
+                        {section.apps.length} {section.apps.length === 1 ? 'workspace' : 'workspaces'}
                       </span>
                     </div>
 
-                    <div className="hub-card-body">
-                      <h3 className="hub-card-name">{app.name}</h3>
-                    </div>
+                    <div className="hub-card-grid">
+                      {section.apps.map((app) => {
+                        const Icon = ICON_MAP[app.id] || ShoppingCart;
 
-                    <div className="hub-card-footer">
-                      {hasAccess ? (
-                        <>
-                          <span className="hub-card-cta">Open</span>
-                          <div className="hub-circle-arrow" style={{ backgroundColor: app.color }}>
-                            <ArrowUpRight className="hub-circle-arrow-icon" />
-                          </div>
-                        </>
-                      ) : (
-                        <div className="hub-card-restricted">
-                          <Lock className="hub-card-restricted-icon" />
-                          <span>Restricted</span>
-                        </div>
-                      )}
+                        return (
+                          <button
+                            key={app.id}
+                            type="button"
+                            onClick={() => handleLaunch(app)}
+                            className="hub-workspace-card group"
+                          >
+                            <div className="hub-card-top">
+                              <div className="hub-card-icon-box" style={{ backgroundColor: app.color }}>
+                                <Icon className="hub-card-icon" />
+                              </div>
+                              <span
+                                className="hub-card-tag"
+                                style={{
+                                  backgroundColor: `${app.color}18`,
+                                  color: app.color,
+                                  border: `1px solid ${app.color}38`,
+                                }}
+                              >
+                                {app.badge}
+                              </span>
+                            </div>
+
+                            <div className="hub-card-body">
+                              <h3 className="hub-card-name">{app.name}</h3>
+                            </div>
+
+                            <div className="hub-card-footer">
+                              <span className="hub-card-cta">Open</span>
+                              <div className="hub-circle-arrow" style={{ backgroundColor: app.color }}>
+                                <ArrowUpRight className="hub-circle-arrow-icon" />
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </button>
-                );
-              })}
-            </section>
+                  </section>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -638,7 +683,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
         <div className="app-shell-overlay" role="dialog" aria-label={activeApp.app.name}>
           {isAppLoading && (
             <div className="app-shell-loader">
-              <img src={wmdLogo} alt="WMD Hub" className="app-shell-loader-logo" />
+              <img src={westMalayanLogo} alt="West Malayan Hub" className="app-shell-loader-logo" />
               <div className="app-shell-spinner" aria-hidden="true" />
               <p className="app-shell-loader-text">Opening {activeApp.app.name}…</p>
             </div>

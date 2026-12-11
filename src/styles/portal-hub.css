@@ -20,7 +20,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
-  padding: clamp(0.75rem, 2vw, 1.75rem) clamp(0.85rem, 3vw, 2.5rem) clamp(1rem, 2.5vw, 2rem);
+  padding: clamp(0.75rem, 2vw, 1.5rem) clamp(0.85rem, 3vw, 2.5rem) clamp(1.5rem, 4vw, 3rem);
   position: relative;
   background:
     /* warm glow bottom-right */
@@ -31,7 +31,7 @@
     radial-gradient(1000px 800px at 50% 40%, rgba(25, 49, 22, 0.05), transparent 70%),
     /* base */
     linear-gradient(180deg, #f3efe3 0%, #eee9da 55%, #ece6d4 100%);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* very subtle grain overlay */
@@ -156,11 +156,13 @@
   height: clamp(0.85rem, 1.6vw, 1rem);
 }
 
-@media (max-width: 400px) {
+@media (max-width: 600px) {
   .hub-signout-label,
   .hub-notify-label { display: none; }
   .hub-signout-btn,
-  .hub-notify-btn { padding: 0.55rem; min-width: 2.25rem; }
+  .hub-notify-btn { padding: 0.48rem; min-width: 2.15rem; }
+  .hub-topbar { gap: 0.45rem; }
+  .hub-topbar-actions { gap: 0.35rem; }
 }
 
 .hub-notify-btn {
@@ -380,6 +382,109 @@
 }
 
 /* ============================================================
+   SUB-COMPANY SECTIONS (WMG / WMD)
+   ============================================================ */
+.hub-company-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.85rem, 2vw, 1.35rem);
+}
+
+.hub-company-section {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.65rem, 1.4vw, 1rem);
+  padding: clamp(0.8rem, 1.8vw, 1.25rem);
+  border-radius: clamp(0.95rem, 2vw, 1.35rem);
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(25, 49, 22, 0.10);
+  box-shadow: 0 10px 28px -18px rgba(25, 49, 22, 0.18);
+}
+
+.hub-company-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: clamp(0.55rem, 1.2vw, 0.85rem);
+  border-bottom: 1px solid rgba(25, 49, 22, 0.09);
+}
+
+.hub-company-identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.55rem, 1.4vw, 0.85rem);
+  min-width: 0;
+}
+
+.hub-company-logo-frame {
+  width: clamp(2.4rem, 5vw, 3.1rem);
+  height: clamp(2.4rem, 5vw, 3.1rem);
+  border-radius: clamp(0.55rem, 1.4vw, 0.8rem);
+  background: #ffffff;
+  padding: 0.12rem;
+  border: 1px solid rgba(9, 35, 78, 0.16);
+  box-shadow: 0 4px 12px -6px rgba(9, 35, 78, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.hub-company-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: clamp(0.4rem, 1vw, 0.65rem);
+}
+
+.hub-company-name {
+  margin: 0;
+  font-size: clamp(1rem, 2.2vw, 1.3rem);
+  font-weight: 800;
+  color: #09234e;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+
+.hub-company-count {
+  font-size: clamp(0.68rem, 1.3vw, 0.78rem);
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(25, 49, 22, 0.07);
+  border: 1px solid rgba(25, 49, 22, 0.12);
+  padding: 0.22rem 0.65rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hub-empty-state {
+  padding: clamp(1.75rem, 4vw, 3rem) 1.25rem;
+  border-radius: clamp(0.95rem, 2vw, 1.35rem);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px dashed rgba(25, 49, 22, 0.22);
+  text-align: center;
+}
+
+.hub-empty-title {
+  margin: 0;
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.hub-empty-desc {
+  margin: 0.35rem 0 0;
+  font-size: clamp(0.78rem, 1.5vw, 0.9rem);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ============================================================
    WORKSPACE GRID — bigger cards on large screens
    ============================================================ */
 .hub-card-grid {
@@ -413,7 +518,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: clamp(7.75rem, 13vw, 13rem);
+  min-height: clamp(7.5rem, 11vw, 11.5rem);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.22s ease,
               border-color 0.22s ease;
@@ -422,12 +527,12 @@
   overflow: hidden;
 }
 
-/* Larger cards get even more breathing room above 1200px */
+/* Larger cards get balanced breathing room above 1200px */
 @media (min-width: 1200px) {
   .hub-workspace-card {
-    min-height: 15rem;
-    padding: 1.75rem 1.65rem;
-    border-radius: 1.35rem;
+    min-height: 12rem;
+    padding: 1.45rem 1.5rem;
+    border-radius: 1.25rem;
   }
 }
 

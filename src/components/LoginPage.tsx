@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Lock, Mail, Eye, EyeOff, ArrowRight, Shield, User as UserIcon, AlertCircle } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import { User } from '../types';
 import { supabase } from '../config/supabaseClient';
-import wmdLogo from '../assets/wmd-logo.jpg';
+import westMalayanLogo from '../assets/west-malayan-logo.jpg';
 import '../styles/login.css';
 
 interface LoginPageProps {
@@ -10,7 +10,6 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
-  const [activeTab, setActiveTab] = useState<'staff' | 'admin'>('staff');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -57,20 +56,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
         return;
       }
 
-      const isAdminRole = data.role === 'admin';
-
-      if (activeTab === 'staff' && isAdminRole) {
-        setError('Use the Admin tab to sign in.');
-        setIsLoading(false);
-        return;
-      }
-
-      if (activeTab === 'admin' && !isAdminRole) {
-        setError('Use the Staff tab to sign in.');
-        setIsLoading(false);
-        return;
-      }
-
       if (data.status === 'Inactive') {
         setError('Account inactive. Contact admin.');
         setIsLoading(false);
@@ -101,32 +86,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
         {/* Brand Header — logo above title */}
         <div className="login-brand">
           <div className="login-logo-frame">
-            <img src={wmdLogo} alt="WMD Hub" className="login-logo-img" />
+            <img src={westMalayanLogo} alt="West Malayan Hub" className="login-logo-img" />
           </div>
           <div className="login-brand-text">
-            <span className="login-brand-name">WMD</span>
+            <span className="login-brand-name">West Malayan</span>
             <span className="login-brand-accent">Hub</span>
           </div>
-        </div>
-
-        {/* Role Switcher */}
-        <div className="login-tabs">
-          <button
-            type="button"
-            onClick={() => { setActiveTab('staff'); setError(''); }}
-            className={`login-tab ${activeTab === 'staff' ? 'is-active' : ''}`}
-          >
-            <UserIcon className="login-tab-icon" />
-            <span>Staff</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setActiveTab('admin'); setError(''); }}
-            className={`login-tab ${activeTab === 'admin' ? 'is-active' : ''}`}
-          >
-            <Shield className="login-tab-icon" />
-            <span>Admin</span>
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -182,8 +147,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
             )}
           </button>
         </form>
-
-        <p className="login-footnote">WEST MALAYAN</p>
       </div>
     </div>
   );

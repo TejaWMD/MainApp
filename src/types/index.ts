@@ -11,6 +11,23 @@ export function isSuperAdmin(user?: { role?: string; email?: string } | null): b
 
 export type AppId = 'manager' | 'purchase' | 'sales' | 'qaqc';
 
+export type SubCompanyId = 'WMG' | 'WMD';
+
+export const SUB_COMPANIES: Array<{
+  id: SubCompanyId;
+  name: string;
+  accent: string;
+}> = [
+  { id: 'WMG', name: 'WMG', accent: '#09234e' },
+  { id: 'WMD', name: 'WMD', accent: '#193116' },
+];
+
+export function getAppCompany(appId: string): SubCompanyId {
+  const normalized = appId === 'prediction' ? 'purchase' : appId;
+  if (normalized === 'purchase' || normalized === 'qaqc') return 'WMG';
+  return 'WMD';
+}
+
 export type Department =
   | 'Sales'
   | 'Logistics'
@@ -44,6 +61,7 @@ export interface AppItem {
   url: string;
   badge: string;
   color: string;
+  company?: SubCompanyId;
   allowed_roles: string[];
   allowed_departments: string[];
   is_active?: boolean;
@@ -74,10 +92,11 @@ export const WEBSITE_CATALOG: Array<{
   id: AppId;
   name: string;
   color: string;
+  company: SubCompanyId;
   allowStaff: boolean;
 }> = [
-  { id: 'manager', name: 'Query Portal', color: '#bf944b', allowStaff: false },
-  { id: 'purchase', name: 'Purchase', color: '#83121c', allowStaff: true },
-  { id: 'qaqc', name: 'Factory (QAQC)', color: '#0f766e', allowStaff: true },
-  { id: 'sales', name: 'Sales & Collection', color: '#1080a7', allowStaff: true },
+  { id: 'purchase', name: 'Purchase', color: '#83121c', company: 'WMG', allowStaff: true },
+  { id: 'qaqc', name: 'Factory (QAQC)', color: '#0f766e', company: 'WMG', allowStaff: true },
+  { id: 'sales', name: 'Sales & Collection', color: '#1080a7', company: 'WMD', allowStaff: true },
+  { id: 'manager', name: 'Query Portal', color: '#bf944b', company: 'WMD', allowStaff: false },
 ];

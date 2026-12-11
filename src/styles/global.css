@@ -21,11 +21,20 @@
   box-sizing: border-box;
 }
 
-html,
+html {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  height: auto;
+  min-height: 100%;
+}
+
 body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color: var(--wmd-navy);
   min-height: 100vh;
@@ -37,5 +46,5 @@ body {
     var(--wmd-bg);
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }

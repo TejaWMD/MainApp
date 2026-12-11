@@ -18,9 +18,9 @@ export default defineConfig({
         globPatterns: ['**/*.{png,jpg,jpeg,svg,ico,webmanifest}'],
       },
       manifest: {
-        name: 'WMD Hub',
-        short_name: 'WMD Hub',
-        description: 'WMD Hub — West Malayan Portal',
+        name: 'West Malayan Hub',
+        short_name: 'West Malayan Hub',
+        description: 'West Malayan Hub — Company Workspace Portal',
         theme_color: '#09234e',
         background_color: '#f4f6fa',
         display: 'standalone',

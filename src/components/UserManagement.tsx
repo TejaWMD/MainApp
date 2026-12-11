@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import { User, Role, WEBSITE_CATALOG, UserSyncResults, isSuperAdmin } from '../types';
+import { User, Role, WEBSITE_CATALOG, SUB_COMPANIES, UserSyncResults, isSuperAdmin } from '../types';
 import { AddUserModal } from './AddUserModal';
 import '../styles/user-management.css';
 
@@ -332,23 +332,36 @@ export const UserManagement: React.FC<UserManagementProps> = ({
 
                       {/* Website Access */}
                       <td className="users-td">
-                        <div className="flex flex-wrap gap-1.5 max-w-[280px]">
+                        <div className="flex flex-col gap-1.5 max-w-[300px]">
                           {userApps.length === 0 ? (
                             <span className="text-xs text-[#5f6b55]/70">None</span>
                           ) : (
-                            WEBSITE_CATALOG.filter((w) => userApps.includes(w.id)).map((site) => (
-                              <span
-                                key={site.id}
-                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                                style={{
-                                  backgroundColor: `${site.color}14`,
-                                  color: site.color,
-                                  border: `1px solid ${site.color}36`,
-                                }}
-                              >
-                                {site.name}
-                              </span>
-                            ))
+                            SUB_COMPANIES.map((company) => {
+                              const companySites = WEBSITE_CATALOG.filter(
+                                (w) => w.company === company.id && userApps.includes(w.id)
+                              );
+                              if (companySites.length === 0) return null;
+                              return (
+                                <div key={company.id} className="flex flex-wrap items-center gap-1.5">
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#09234e]/10 text-[#09234e] border border-[#09234e]/20">
+                                    {company.name}
+                                  </span>
+                                  {companySites.map((site) => (
+                                    <span
+                                      key={site.id}
+                                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                                      style={{
+                                        backgroundColor: `${site.color}14`,
+                                        color: site.color,
+                                        border: `1px solid ${site.color}36`,
+                                      }}
+                                    >
+                                      {site.name}
+                                    </span>
+                                  ))}
+                                </div>
+                              );
+                            })
                           )}
                         </div>
                       </td>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldAlert, ArrowRight } from 'lucide-react';
-import wmdLogo from '../assets/wmd-logo.jpg';
+import westMalayanLogo from '../assets/west-malayan-logo.jpg';
 import '../styles/login.css';
 
 interface RestrictedPageProps {
@@ -14,10 +14,10 @@ export const RestrictedPage: React.FC<RestrictedPageProps> = ({ onGoToHub }) => 
         {/* Brand Header — logo centered above title */}
         <div className="login-brand">
           <div className="login-logo-frame">
-            <img src={wmdLogo} alt="WMD Hub" className="login-logo-img" />
+            <img src={westMalayanLogo} alt="West Malayan Hub" className="login-logo-img" />
           </div>
           <div className="login-brand-text">
-            <span className="login-brand-name">WMD</span>
+            <span className="login-brand-name">West Malayan</span>
             <span className="login-brand-accent">Hub</span>
           </div>
         </div>
@@ -39,7 +39,7 @@ export const RestrictedPage: React.FC<RestrictedPageProps> = ({ onGoToHub }) => 
             onClick={onGoToHub}
             className="login-submit-btn"
           >
-            <span>Go to WMD Hub</span>
+            <span>Go to West Malayan Hub</span>
             <ArrowRight className="login-submit-arrow" />
           </button>
         </div>

@@ -145,7 +145,7 @@ sw.addEventListener('push', (event: SwPushEvent) => {
   const defaultIcon = new URL('pwa-192x192.png', sw.registration.scope).href;
 
   let payload: Record<string, any> = {
-    title: 'WMD Hub',
+    title: 'West Malayan Hub',
     body: 'New notification received',
     icon: defaultIcon,
     badge: defaultIcon,
@@ -204,7 +204,7 @@ sw.addEventListener('push', (event: SwPushEvent) => {
       }
 
       await sw.registration.showNotification(
-        String(payload.title || 'WMD Hub'),
+        String(payload.title || 'West Malayan Hub'),
         notificationOptions
       );
     })()

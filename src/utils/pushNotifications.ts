@@ -305,7 +305,7 @@ export async function enablePushNotifications(
     return {
       ok: false,
       status: await getPushStatus(ctx),
-      message: 'On iPhone/iPad, tap Share -> Add to Home Screen first, then open WMD Hub from your Home Screen.',
+      message: 'On iPhone/iPad, tap Share -> Add to Home Screen first, then open West Malayan Hub from your Home Screen.',
     };
   }
 
