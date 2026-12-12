@@ -11,7 +11,7 @@ UPDATE public.users SET role = 'admin', role_label = 'Admin', accessible_apps = 
 UPDATE public.users SET role = 'admin', role_label = 'Admin', accessible_apps = ARRAY['qaqc'] WHERE id = 'adm-4'; -- Mr Karthik (WMG)
 UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'mgr-3'; -- Jay (WMD)
 UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'mgr-1'; -- Muugaa (WMD)
-UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['qaqc'] WHERE id = 'mgr-7'; -- Muttha (WMG)
+UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['qaqc', 'manager'] WHERE id = 'mgr-7'; -- Muttha (WMG & WMD)
 UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'mgr-2'; -- Awi (WMD)
 UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'mgr-6'; -- Usha (WMD)
 UPDATE public.users SET role = 'manager', role_label = 'Manager', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'mgr-4'; -- Tamil (WMD)
