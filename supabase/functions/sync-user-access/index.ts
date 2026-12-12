@@ -383,7 +383,7 @@ Deno.serve(async (req: Request) => {
     if (
       adminErr ||
       !adminRow ||
-      adminRow.role !== 'admin' ||
+      !isSuperAdmin(adminRow.role, adminRow.email) ||
       adminRow.status !== 'Active' ||
       String(adminRow.email || '').trim().toLowerCase() !== TEAM_ACCESS_OWNER_EMAIL
     ) {

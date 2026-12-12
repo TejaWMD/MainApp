@@ -16,12 +16,30 @@ interface AddUserModalProps {
   initialUser?: User | null;
 }
 
-const ROLES_LIST: { role: Role; label: string }[] = [
-  { role: 'staff', label: 'Staff' },
-  { role: 'account_manager', label: 'Account Manager' },
-  { role: 'manager', label: 'Manager' },
-  { role: 'admin', label: 'Admin' },
+type RoleChoiceKey = 'staff' | 'se' | 'account_manager' | 'manager' | 'admin' | 'superadmin';
+
+const ROLES_LIST: { key: RoleChoiceKey; role: Role; label: string }[] = [
+  { key: 'staff', role: 'staff', label: 'Staff' },
+  { key: 'se', role: 'account_manager', label: 'SE' },
+  { key: 'account_manager', role: 'account_manager', label: 'Account Manager' },
+  { key: 'manager', role: 'manager', label: 'Manager' },
+  { key: 'admin', role: 'admin', label: 'Admin' },
+  { key: 'superadmin', role: 'admin', label: 'Superadmin' },
 ];
+
+function resolveRoleChoiceKey(user?: Pick<User, 'role' | 'role_label' | 'email'> | null): RoleChoiceKey {
+  if (!user) return 'staff';
+  if (isSuperAdmin(user) || String(user.role_label || '').trim().toLowerCase() === 'superadmin') {
+    return 'superadmin';
+  }
+  if (user.role === 'account_manager' && String(user.role_label || '').trim().toUpperCase() === 'SE') {
+    return 'se';
+  }
+  if (user.role === 'admin' || user.role === 'manager' || user.role === 'account_manager' || user.role === 'staff') {
+    return user.role;
+  }
+  return 'staff';
+}
 
 const DEPARTMENTS_LIST = ['Sales', 'Logistics', 'Fin & Acc', 'QAQC', 'Purchase', 'HR', 'All'];
 
@@ -50,7 +68,8 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('staff');
+  const [roleChoice, setRoleChoice] = useState<RoleChoiceKey>('staff');
+  const role: Role = ROLES_LIST.find((r) => r.key === roleChoice)?.role || 'staff';
   const [department, setDepartment] = useState('QAQC');
   const [phone, setPhone] = useState('');
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
@@ -68,7 +87,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
       setName(initialUser.name || '');
       setEmail(initialUser.email || '');
       setPassword(initialUser.password || '');
-      setRole(initialUser.role);
+      setRoleChoice(resolveRoleChoiceKey(initialUser));
       setDepartment(initialUser.department || 'All');
       setPhone(initialUser.phone || '');
       setStatus(initialUser.status === 'Inactive' ? 'Inactive' : 'Active');
@@ -82,7 +101,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
             : normalized
       );
     } else {
-      setRole('staff');
+      setRoleChoice('staff');
       setUserId(generateDefaultId('staff'));
       setName('');
       setEmail('');
@@ -98,12 +117,13 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
 
   const isTargetSuperAdmin = isSuperAdmin({ role, email });
 
-  const handleRoleChange = (nextRole: Role) => {
-    setRole(nextRole);
+  const handleRoleChange = (nextKey: RoleChoiceKey) => {
+    setRoleChoice(nextKey);
+    const nextRole = ROLES_LIST.find((r) => r.key === nextKey)?.role || 'staff';
     if (!isEditing) {
       setUserId(generateDefaultId(nextRole));
     }
-    if (isSuperAdmin({ role: nextRole, email })) {
+    if (nextKey === 'superadmin' || isSuperAdmin({ role: nextRole, email })) {
       setAccessibleApps(WEBSITE_CATALOG.map((w) => w.id));
     } else if (nextRole === 'staff') {
       setAccessibleApps((prev) => prev.filter((id) => id !== 'manager'));
@@ -138,7 +158,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
       return;
     }
 
-    const roleObj = ROLES_LIST.find((r) => r.role === role);
+    const roleObj = ROLES_LIST.find((r) => r.key === roleChoice);
     const initials =
       cleanName
         .split(/\s+/)
@@ -291,12 +311,12 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
             <div>
               <label className="block text-xs font-bold text-[#193116] mb-1">Role</label>
               <select
-                value={role}
-                onChange={(e) => handleRoleChange(e.target.value as Role)}
+                value={roleChoice}
+                onChange={(e) => handleRoleChange(e.target.value as RoleChoiceKey)}
                 className="w-full px-3 py-2.5 rounded-2xl border border-[#bcbeab]/60 bg-white text-xs font-bold text-[#193116] focus:outline-none focus:border-[#bf944b] cursor-pointer"
               >
-                {ROLES_LIST.map((r) => (
-                  <option key={r.role} value={r.role}>
+                {ROLES_LIST.filter((r) => r.key !== 'superadmin' || isTargetSuperAdmin).map((r) => (
+                  <option key={r.key} value={r.key}>
                     {r.label}
                   </option>
                 ))}
