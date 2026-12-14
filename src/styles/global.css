@@ -47,4 +47,11 @@ body {
   background-attachment: fixed;
   -webkit-tap-highlight-color: transparent;
   -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll;
+  }
 }

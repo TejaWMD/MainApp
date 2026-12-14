@@ -166,7 +166,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
       {/* Header & Toolbar */}
       <div className="users-header">
         <div className="users-title-group">
-          <h2 className="users-title">Team &amp; Access</h2>
+          <h2 className="users-title">Team</h2>
           <span className="users-count-pill">{countLabel}</span>
         </div>
 
@@ -177,7 +177,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search name, email, role, dept…"
+              placeholder="Search members…"
               className="users-search-input"
             />
             {searchTerm && (
@@ -259,7 +259,136 @@ export const UserManagement: React.FC<UserManagementProps> = ({
         </div>
       )}
 
-      {/* Scrollable Table Card */}
+      {/* Mobile Card List (< md) */}
+      <div className="users-mobile-list">
+        {isLoading ? (
+          <div className="users-mobile-empty">Loading…</div>
+        ) : filteredUsers.length === 0 ? (
+          <div className="users-mobile-empty">No members found.</div>
+        ) : (
+          filteredUsers.map((user) => {
+            const userApps = getUserApps(user);
+            const isBusy = busyUserId === user.id;
+            const isActive = user.status === 'Active';
+
+            return (
+              <article key={user.id} className="users-mobile-card">
+                <div className="users-mobile-card-top">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#193116]/10 text-[#193116] flex items-center justify-center flex-shrink-0 font-bold text-sm">
+                      {user.avatar_initials || user.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-extrabold text-base text-[#14260f] leading-snug">{user.name}</p>
+                        <span className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-[#193116]/8 text-[#4d5a44]">
+                          {user.id}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-[#5f6b55] font-mono break-all mt-0.5">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="users-mobile-meta">
+                  <span
+                    className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold border ${getRoleBadgeStyle(
+                      user.role
+                    )}`}
+                  >
+                    {isSuperAdmin(user) ? 'Superadmin' : user.role_label || user.role}
+                  </span>
+                  <span className="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-[#193116]/6 text-[#4d5a44]">
+                    {user.department}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleStatusClick(user)}
+                    className={`users-status-btn ${isActive ? 'is-active' : 'is-inactive'}`}
+                    title="Toggle status"
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isActive ? 'bg-emerald-500' : 'bg-stone-400'
+                      }`}
+                    />
+                    {user.status}
+                  </button>
+                </div>
+
+                <div className="users-mobile-section">
+                  <span className="users-mobile-label">Access</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {userApps.length === 0 ? (
+                      <span className="text-xs text-[#5f6b55]/70">None</span>
+                    ) : (
+                      WEBSITE_CATALOG.filter((w) => userApps.includes(w.id)).map((site) => (
+                        <span
+                          key={site.id}
+                          className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
+                          style={{
+                            backgroundColor: `${site.color}14`,
+                            color: site.color,
+                            border: `1px solid ${site.color}36`,
+                          }}
+                        >
+                          {site.name}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="users-mobile-footer">
+                  <div className="inline-flex items-center gap-2 font-mono text-sm">
+                    <span className="text-[#2c3a24]">
+                      {revealedPasswords[user.id] ? user.password || '••••••' : '••••••'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => togglePasswordReveal(user.id)}
+                      className="p-2 rounded-lg text-[#4d5a44] hover:bg-[#193116]/8 cursor-pointer"
+                      aria-label={revealedPasswords[user.id] ? 'Hide password' : 'Show password'}
+                    >
+                      {revealedPasswords[user.id] ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleOpenEdit(user)}
+                      className="users-mobile-action-btn users-action-edit"
+                    >
+                      <Pencil className="w-4 h-4" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleResyncClick(user)}
+                      className="users-mobile-action-btn users-action-sync"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isBusy ? 'animate-spin' : ''}`} />
+                      <span>Sync</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Scrollable Table Card (>= md) */}
       <div className="users-table-card">
         <div className="users-table-scroll">
           <table className="users-table">
@@ -277,7 +406,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({
               {isLoading ? (
                 <tr>
                   <td colSpan={6} className="py-14 text-center text-sm font-semibold text-[#4d5a44]">
-                    Loading team members…
+                    Loading…
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (

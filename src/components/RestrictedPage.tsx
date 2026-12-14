@@ -22,24 +22,22 @@ export const RestrictedPage: React.FC<RestrictedPageProps> = ({ onGoToHub }) => 
           </div>
         </div>
 
-        {/* Concise Restriction Notice */}
-        <div className="login-form-box text-center space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-[#83121c]/10 border border-[#83121c]/25 text-[#83121c] flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-5 h-5" />
+        {/* Restriction Notice */}
+        <div className="login-form-box text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#83121c]/10 border border-[#83121c]/25 text-[#83121c] flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-6 h-6" />
           </div>
 
-          <div className="space-y-1">
-            <h2 className="text-sm sm:text-base font-extrabold text-[#14260f]">
-              Access Restricted
-            </h2>
-          </div>
+          <h2 className="text-base sm:text-lg font-extrabold text-[#14260f]">
+            Access Restricted
+          </h2>
 
           <button
             type="button"
             onClick={onGoToHub}
             className="login-submit-btn"
           >
-            <span>Go to West Malayan Hub</span>
+            <span>Back to Hub</span>
             <ArrowRight className="login-submit-arrow" />
           </button>
         </div>

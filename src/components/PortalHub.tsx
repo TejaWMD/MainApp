@@ -438,14 +438,14 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
       if (pushStatus?.isSubscribed) {
         const res = await disablePushNotifications(pushCtx);
         setPushStatus(res.status);
-        setPushBanner({ type: 'info', text: 'Push notifications turned off on this device.' });
+        setPushBanner({ type: 'info', text: 'Alerts turned off.' });
       } else {
         const res = await enablePushNotifications(pushCtx);
         setPushStatus(res.status);
         if (res.ok) {
           setPushBanner({
             type: 'info',
-            text: 'Push notifications enabled! Alerts will pop up even when West Malayan Hub is closed.',
+            text: 'Alerts enabled on this device.',
           });
         } else if (res.message) {
           setPushBanner({ type: 'error', text: res.message });
@@ -472,7 +472,6 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
   };
 
   const accessibleApps = apps.filter(checkAppAccess);
-  const accessibleCount = accessibleApps.length;
 
   const visibleCompanySections = SUB_COMPANIES.map((company) => ({
     ...company,
@@ -509,7 +508,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
                   <Users className="hub-notify-icon" />
                 )}
                 <span className="hub-notify-label">
-                  {activeView === 'users' ? 'Workspaces' : 'Team & Access'}
+                  {activeView === 'users' ? 'Hub' : 'Team'}
                 </span>
               </button>
             )}
@@ -534,7 +533,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
                   ? 'Saving…'
                   : pushStatus?.isSubscribed
                     ? 'Alerts On'
-                    : 'Enable Alerts'}
+                    : 'Alerts'}
               </span>
             </button>
             <button type="button" onClick={onLogout} className="hub-signout-btn" title="Sign Out">
@@ -574,9 +573,8 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
             {/* Greeting Banner */}
             <section className="hub-greeting-card">
               <div className="hub-greeting-inner">
-                <p className="hub-greeting-eyebrow">Welcome back</p>
                 <h2 className="hub-title">
-                  Hello, <span className="hub-title-accent">{currentUser.name}</span>
+                  Hi, <span className="hub-title-accent">{currentUser.name}</span>
                 </h2>
               </div>
 
@@ -592,18 +590,12 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
               </div>
             </section>
 
-            {/* Apps Header */}
-            <div className="hub-apps-header">
-              <h3 className="hub-apps-title">Your Workspaces</h3>
-              <span className="hub-apps-count">{accessibleCount} available</span>
-            </div>
-
             {/* Sub-Company Workspace Sections (WMG & WMD) */}
             {visibleCompanySections.length === 0 ? (
               <section className="hub-empty-state" aria-label="No workspaces available">
                 <p className="hub-empty-title">No workspaces assigned</p>
                 <p className="hub-empty-desc">
-                  Contact your administrator to request workspace access.
+                  Contact admin for access.
                 </p>
               </section>
             ) : (
@@ -626,7 +618,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
                         <h4 className="hub-company-name">{section.name}</h4>
                       </div>
                       <span className="hub-company-count">
-                        {section.apps.length} {section.apps.length === 1 ? 'workspace' : 'workspaces'}
+                        {section.apps.length}
                       </span>
                     </div>
 
@@ -645,27 +637,13 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
                               <div className="hub-card-icon-box" style={{ backgroundColor: app.color }}>
                                 <Icon className="hub-card-icon" />
                               </div>
-                              <span
-                                className="hub-card-tag"
-                                style={{
-                                  backgroundColor: `${app.color}18`,
-                                  color: app.color,
-                                  border: `1px solid ${app.color}38`,
-                                }}
-                              >
-                                {app.badge}
-                              </span>
+                              <div className="hub-circle-arrow" style={{ backgroundColor: app.color }}>
+                                <ArrowUpRight className="hub-circle-arrow-icon" />
+                              </div>
                             </div>
 
                             <div className="hub-card-body">
                               <h3 className="hub-card-name">{app.name}</h3>
-                            </div>
-
-                            <div className="hub-card-footer">
-                              <span className="hub-card-cta">Open</span>
-                              <div className="hub-circle-arrow" style={{ backgroundColor: app.color }}>
-                                <ArrowUpRight className="hub-circle-arrow-icon" />
-                              </div>
                             </div>
                           </button>
                         );
