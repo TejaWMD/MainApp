@@ -1,5 +1,5 @@
 -- ============================================================================
--- MainApp Migration: Sync Roles & WMG/WMD Platform Access (All 35 Users)
+-- MainApp Migration: Sync Roles & WMG/WMD Platform Access (All 34 Users)
 -- ============================================================================
 
 -- WMG websites: purchase (Purchase), qaqc (Factory (QAQC))
@@ -38,5 +38,4 @@ UPDATE public.users SET role = 'account_manager', role_label = 'SE', accessible_
 UPDATE public.users SET role = 'account_manager', role_label = 'SE', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'am-6'; -- Lyna (WMD)
 UPDATE public.users SET role = 'account_manager', role_label = 'SE', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'am-7'; -- Khairul (WMD)
 UPDATE public.users SET role = 'account_manager', role_label = 'SE', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'am-8'; -- Erie (WMD)
-UPDATE public.users SET role = 'account_manager', role_label = 'SE', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'am-9'; -- Helen (WMD)
 UPDATE public.users SET role = 'account_manager', role_label = 'SE', accessible_apps = ARRAY['sales', 'manager'] WHERE id = 'am-10'; -- Hamka (WMD)
