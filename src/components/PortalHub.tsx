@@ -51,30 +51,23 @@ interface PortalHubProps {
 
 const DEFAULT_APPS: AppItem[] = [
   {
-    id: 'manager',
-    name: 'Query Portal',
-    url: 'https://tejawmd.github.io/ManagerDashboard/',
-    badge: 'Query',
-    color: '#bf944b',
-    allowed_roles: ['admin', 'manager', 'account_manager'],
-    allowed_departments: ['Sales', 'Logistics', 'Fin & Acc', 'QAQC', 'HR', 'All'],
-  },
-  {
     id: 'purchase',
     name: 'Purchase',
     url: 'https://wmgteja.github.io/PredictionSales/',
     badge: 'Purchase',
     color: '#83121c',
+    company: 'WMG',
     allowed_roles: ['admin'],
     allowed_departments: ['All', 'Purchase'],
   },
-    {
+  {
     id: 'qaqc',
     name: 'Factory (QAQC)',
     subtitle: 'Factory QA/QC',
     url: 'https://tejawmd.github.io/QAQCWeb/',
     badge: 'QAQC',
     color: '#0f766e',
+    company: 'WMG',
     allowed_roles: ['admin'],
     allowed_departments: ['All'],
   },
@@ -84,9 +77,20 @@ const DEFAULT_APPS: AppItem[] = [
     url: 'https://tejawmd.github.io/SalesDashboard/',
     badge: 'Sales & Collection',
     color: '#1080a7',
+    company: 'WMD',
     allowed_roles: ['admin', 'manager', 'account_manager'],
     allowed_departments: ['Sales', 'All'],
-  }
+  },
+  {
+    id: 'manager',
+    name: 'Query Portal',
+    url: 'https://tejawmd.github.io/ManagerDashboard/',
+    badge: 'Query',
+    color: '#bf944b',
+    company: 'WMD',
+    allowed_roles: ['admin', 'manager', 'account_manager'],
+    allowed_departments: ['Sales', 'Logistics', 'Fin & Acc', 'QAQC', 'HR', 'All'],
+  },
 ];
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
@@ -105,12 +109,14 @@ function sortAppsForDisplay(items: AppItem[]): AppItem[] {
     const idxB = APP_DISPLAY_ORDER.indexOf(b.id);
     const rankA = idxA === -1 ? APP_DISPLAY_ORDER.length : idxA;
     const rankB = idxB === -1 ? APP_DISPLAY_ORDER.length : idxB;
-    return rankA - rankB;
+    if (rankA !== rankB) return rankA - rankB;
+    return a.id.localeCompare(b.id);
   });
 }
 
 function normalizeAppRecord(app: AppItem): AppItem {
-  if (app.id === 'prediction' || app.id === 'purchase') {
+  const normalizedId = String(app.id || '').trim().toLowerCase();
+  if (normalizedId === 'prediction' || normalizedId === 'purchase') {
     return {
       ...app,
       id: 'purchase',
@@ -119,16 +125,18 @@ function normalizeAppRecord(app: AppItem): AppItem {
       company: 'WMG',
     };
   }
-  if (app.id === 'qaqc') {
+  if (normalizedId === 'qaqc') {
     return {
       ...app,
+      id: 'qaqc',
       name: 'Factory (QAQC)',
       company: 'WMG',
     };
   }
   return {
     ...app,
-    company: app.company || getAppCompany(app.id),
+    id: normalizedId,
+    company: app.company || getAppCompany(normalizedId),
   };
 }
 
@@ -137,7 +145,9 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
   const [activeView, setActiveView] = useState<'hub' | 'users'>('hub');
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-  const [apps, setApps] = useState<AppItem[]>(DEFAULT_APPS);
+  const [apps, setApps] = useState<AppItem[]>(() =>
+    sortAppsForDisplay(DEFAULT_APPS.map(normalizeAppRecord))
+  );
   const [activeApp, setActiveApp] = useState<{
     app: AppItem;
     baseUrl: string;
@@ -471,7 +481,7 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
     }
   };
 
-  const accessibleApps = apps.filter(checkAppAccess);
+  const accessibleApps = sortAppsForDisplay(apps.filter(checkAppAccess));
 
   const visibleCompanySections = SUB_COMPANIES.map((company) => ({
     ...company,
