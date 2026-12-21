@@ -142,7 +142,7 @@ async function shouldSuppressUrgentNotification(
 }
 
 sw.addEventListener('push', (event: SwPushEvent) => {
-  const defaultIcon = new URL('pwa-192x192.png', sw.registration.scope).href;
+  const defaultIcon = new URL('west-malayan-192x192.png', sw.registration.scope).href;
 
   let payload: Record<string, any> = {
     title: 'West Malayan Hub',
