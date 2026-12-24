@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import {
   TrendingUp,
   ShieldCheck,
@@ -12,15 +12,18 @@ import {
   BellOff,
   Users,
   LayoutGrid,
+  FileText,
 } from 'lucide-react';
 import {
   User,
   AppItem,
   SubCompanyId,
   SUB_COMPANIES,
+  WeeklyReportStatus,
   getAppCompany,
   isSuperAdmin,
 } from '../types';
+import { getWeekStart, getWeekEnd } from '../utils/weeklyReportUtils';
 import { supabase } from '../config/supabaseClient';
 import {
   getPushStatus,
@@ -38,6 +41,8 @@ import westMalayanLogo from '../assets/west-malayan-logo.jpg';
 import wmgLogo from '../assets/wmg-logo.jpg';
 import wmdLogo from '../assets/wmd-logo.jpg';
 import '../styles/portal-hub.css';
+
+const WeeklyReportsView = lazy(() => import('./WeeklyReports/WeeklyReportsView'));
 
 const COMPANY_LOGOS: Record<SubCompanyId, string> = {
   WMG: wmgLogo,
@@ -142,7 +147,9 @@ function normalizeAppRecord(app: AppItem): AppItem {
 
 export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) => {
   const canManageTeam = isSuperAdmin(currentUser);
-  const [activeView, setActiveView] = useState<'hub' | 'users'>('hub');
+  const [activeView, setActiveView] = useState<'hub' | 'users' | 'reports'>('hub');
+  const [currentWeekReportStatus, setCurrentWeekReportStatus] =
+    useState<WeeklyReportStatus | null>(null);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
   const [apps, setApps] = useState<AppItem[]>(() =>
@@ -251,6 +258,29 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
       console.warn('Could not load apps from Supabase, using defaults', err);
     }
   }, []);
+
+  // Fetch tiny 1-row status for current user's this-week report (for green banner indicator)
+  useEffect(() => {
+    let cancelled = false;
+    const sunday = getWeekStart(new Date());
+    const saturday = getWeekEnd(sunday);
+    supabase
+      .from('weekly_reports')
+      .select('status')
+      .eq('user_id', currentUser.id)
+      .gte('week_start', sunday)
+      .lte('week_start', saturday)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        const first = Array.isArray(data) ? data[0] : null;
+        setCurrentWeekReportStatus(first ? (first.status as WeeklyReportStatus) : null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser.id]);
 
   // Load workspace apps and keep them synced live via Supabase Realtime (no page reloads)
   useEffect(() => {
@@ -578,6 +608,20 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
             onToggleStatus={handleToggleUserStatus}
             onResyncUser={handleResyncUser}
           />
+        ) : activeView === 'reports' ? (
+          <Suspense
+            fallback={
+              <div className="hub-empty-state">
+                <p className="hub-empty-desc">Loading Weekly Reports…</p>
+              </div>
+            }
+          >
+            <WeeklyReportsView
+              currentUser={currentUser}
+              onBackToHub={() => setActiveView('hub')}
+              onCurrentWeekStatusChange={setCurrentWeekReportStatus}
+            />
+          </Suspense>
         ) : (
           <>
             {/* Greeting Banner */}
@@ -586,17 +630,39 @@ export const PortalHub: React.FC<PortalHubProps> = ({ currentUser, onLogout }) =
                 <h2 className="hub-title">
                   Hi, <span className="hub-title-accent">{currentUser.name}</span>
                 </h2>
+                <div className="hub-greeting-badges">
+                  <span className="hub-badge hub-badge-role">
+                    <BadgeCheck className="hub-badge-icon" />
+                    <span>{currentUser.role_label || currentUser.role}</span>
+                  </span>
+                  <span className="hub-badge hub-badge-dept">
+                    <Briefcase className="hub-badge-icon" />
+                    <span>{currentUser.department}</span>
+                  </span>
+                </div>
               </div>
 
-              <div className="hub-greeting-badges">
-                <span className="hub-badge hub-badge-role">
-                  <BadgeCheck className="hub-badge-icon" />
-                  <span>{currentUser.role_label || currentUser.role}</span>
-                </span>
-                <span className="hub-badge hub-badge-dept">
-                  <Briefcase className="hub-badge-icon" />
-                  <span>{currentUser.department}</span>
-                </span>
+              <div className="hub-greeting-actions">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('reports')}
+                  className="hub-report-btn"
+                  title="Open your Weekly Work Report"
+                >
+                  <FileText className="hub-report-btn-icon" />
+                  <span>Weekly Report</span>
+                  {currentWeekReportStatus && (
+                    <span
+                      className={`hub-report-dot is-${currentWeekReportStatus}`}
+                      title={
+                        currentWeekReportStatus === 'submitted'
+                          ? 'This week submitted'
+                          : 'This week draft saved'
+                      }
+                    />
+                  )}
+                  <ArrowUpRight className="hub-report-btn-arrow" />
+                </button>
               </div>
             </section>
 

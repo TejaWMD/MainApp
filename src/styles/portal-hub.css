@@ -301,6 +301,82 @@
   position: relative;
   z-index: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.hub-greeting-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hub-report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+  padding: 0.62rem 1.05rem;
+  border-radius: 0.82rem;
+  border: 1px solid rgba(245, 196, 81, 0.55);
+  background: linear-gradient(135deg, #f5c451 0%, #dfb044 100%);
+  color: #14260f;
+  font-size: clamp(0.8rem, 1.5vw, 0.88rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.16s ease;
+  white-space: nowrap;
+}
+
+.hub-report-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -10px rgba(0, 0, 0, 0.55);
+}
+
+.hub-report-btn:active {
+  transform: scale(0.98);
+}
+
+.hub-report-btn-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.hub-report-btn-arrow {
+  width: 0.92rem;
+  height: 0.92rem;
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+
+.hub-report-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.hub-report-dot.is-submitted {
+  background: #147a42;
+  box-shadow: 0 0 0 2px rgba(20, 122, 66, 0.22);
+}
+
+.hub-report-dot.is-draft {
+  background: #8f4f0e;
+  box-shadow: 0 0 0 2px rgba(143, 79, 14, 0.22);
+}
+
+@media (max-width: 639px) {
+  .hub-report-btn {
+    width: 100%;
+  }
 }
 
 .hub-greeting-eyebrow {

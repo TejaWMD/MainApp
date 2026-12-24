@@ -9,6 +9,31 @@ export function isSuperAdmin(user?: { role?: string; email?: string } | null): b
   return role === 'superadmin' || (role === 'admin' && email === SUPERADMIN_EMAIL);
 }
 
+export function isAdminOrSuperAdmin(user?: { role?: string; email?: string } | null): boolean {
+  if (!user) return false;
+  if (isSuperAdmin(user)) return true;
+  const role = String(user.role || '').trim().toLowerCase();
+  return role === 'admin';
+}
+
+export type WeeklyReportStatus = 'draft' | 'submitted';
+
+export interface WeeklyReportSummary {
+  id: string;
+  user_id: string;
+  week_start: string;
+  week_end: string;
+  status: WeeklyReportStatus;
+  submitted_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface WeeklyReport extends WeeklyReportSummary {
+  content_json: Record<string, unknown>;
+  content_html: string;
+}
+
 export type AppId = 'manager' | 'purchase' | 'sales' | 'qaqc';
 
 export type SubCompanyId = 'WMG' | 'WMD';
